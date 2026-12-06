@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QCM — Internat de Pharmacie</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚕️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:#F1F4F2;
+    --surface:#FFFFFF;
+    --ink:#1B2420;
+    --muted:#5B6B64;
+    --accent:#1F5C50;
+    --accent-ink:#FFFFFF;
+    --line:#D8E0DB;
+    --true:#2F6F4E;
+    --true-bg:#E7F1EA;
+    --false:#B23A48;
+    --false-bg:#F7E7E9;
+    --radius:6px;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#121C19;
+      --surface:#182420;
+      --ink:#E7EEE9;
+      --muted:#93A39B;
+      --accent:#4CAF82;
+      --accent-ink:#0B1512;
+      --line:#2A3B35;
+      --true:#4CAF82;
+      --true-bg:#1C3028;
+      --false:#E0828C;
+      --false-bg:#3A2226;
+    }
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"IBM Plex Sans", system-ui, sans-serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{
+    font-family:"Source Serif 4", Georgia, serif;
+    font-weight:600;
+    margin:0 0 .3em 0;
+    letter-spacing:.1px;
+  }
+  .progress-rail{
+    position:fixed; top:0; left:0; right:0; height:3px;
+    background:transparent; z-index:10;
+  }
+  .progress-fill{
+    height:100%; background:var(--accent); width:0%;
+    transition:width .25s ease;
+  }
+  .wrap{
+    max-width:700px;
+    margin:0 auto;
+    padding:48px 24px 80px;
+  }
+  header.top{
+    border-bottom:1px solid var(--line);
+    padding-bottom:18px;
+    margin-bottom:34px;
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:16px;
+  }
+  header.top .brand{
+    font-family:"Source Serif 4", serif;
+    font-size:1.1rem;
+    font-weight:600;
+  }
+  header.top .meta{
+    color:var(--muted);
+    font-size:.85rem;
+    text-align:right;
+  }
+  .screen{ display:none; }
+  .screen.active{ display:block; }
+
+  p.lede{ color:var(--muted); max-width:52ch; }
+
+  label.field{
+    display:block;
+    margin:28px 0;
+  }
+  label.field > span.field-label{
+    display:block;
+    font-size:.95rem;
+    margin-bottom:8px;
+    color:var(--ink);
+  }
+  select, input[type="number"]{
+    width:100%;
+    font:inherit;
+    font-size:1rem;
+    padding:11px 12px;
+    background:var(--surface);
+    color:var(--ink);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+  }
+  select:focus, input:focus, button:focus-visible, .choice input:focus-visible + .choice-text{
+    outline:2px solid var(--accent);
+    outline-offset:2px;
+  }
+  .row{ display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .row label.inline{
+    display:flex; align-items:center; gap:8px; font-size:.95rem; color:var(--muted);
+    cursor:pointer;
+  }
+  .hint{ color:var(--muted); font-size:.85rem; margin-top:8px; }
+
+  button{
+    font:inherit;
+    cursor:pointer;
+    border:none;
+    border-radius:var(--radius);
+    padding:13px 22px;
+    font-size:.98rem;
+    font-weight:500;
+  }
+  button.primary{
+    background:var(--accent);
+    color:var(--accent-ink);
+  }
+  button.primary:disabled{
+    opacity:.45;
+    cursor:not-allowed;
+  }
+  button.ghost{
+    background:transparent;
+    color:var(--ink);
+    border:1px solid var(--line);
+  }
+  .actions{
+    margin-top:36px;
+    display:flex;
+    gap:12px;
+  }
+
+  .qmeta{
+    display:flex; gap:10px; align-items:center;
+    color:var(--muted); font-size:.85rem; margin-bottom:6px;
+  }
+  .qmeta .type{
+    border:1px solid var(--line);
+    padding:2px 8px;
+    border-radius:999px;
+  }
+  .qtitle{ font-size:1.35rem; margin-bottom:26px; }
+
+  .choice{
+    display:flex;
+    gap:14px;
+    align-items:flex-start;
+    padding:16px 0;
+    border-top:1px solid var(--line);
+    cursor:pointer;
+  }
+  .choice:last-of-type{ border-bottom:1px solid var(--line); }
+  .choice input{ margin-top:4px; flex:none; width:16px; height:16px; accent-color:var(--accent); }
+  .choice .letter{ font-weight:600; flex:none; width:1.2em; }
+  .choice .choice-text{ flex:1; }
+
+  .result-row{
+    padding:18px 0;
+    border-top:1px solid var(--line);
+  }
+  .result-row:last-of-type{ border-bottom:1px solid var(--line); }
+  .result-head{ display:flex; gap:10px; align-items:flex-start; }
+  .result-head .letter{ font-weight:600; flex:none; width:1.2em; }
+  .result-head .mark{ flex:none; font-weight:600; }
+  .mark.ok{ color:var(--true); }
+  .mark.ko{ color:var(--false); }
+  .result-statement{ flex:1; }
+  .youranswer{ font-size:.85rem; color:var(--muted); margin-top:4px; }
+  .justif{
+    margin-top:10px;
+    margin-left:1.2em;
+    padding:10px 14px;
+    border-radius:var(--radius);
+    font-size:.92rem;
+  }
+  .justif.ok{ background:var(--true-bg); color:var(--ink); }
+  .justif.ko{ background:var(--false-bg); color:var(--ink); }
+
+  .verdict{
+    margin-top:22px;
+    font-family:"Source Serif 4", serif;
+    font-size:1.1rem;
+  }
+  .verdict.ok{ color:var(--true); }
+  .verdict.ko{ color:var(--false); }
+
+  .scoreboard{
+    text-align:left;
+    margin:30px 0;
+    padding:26px 0;
+    border-top:1px solid var(--line);
+    border-bottom:1px solid var(--line);
+  }
+  .scoreboard .big{
+    font-family:"Source Serif 4", serif;
+    font-size:2.6rem;
+    font-weight:600;
+  }
+  .scoreboard .sub{ color:var(--muted); margin-top:4px; }
+
+  .errorbox{
+    border:1px solid var(--false);
+    background:var(--false-bg);
+    color:var(--ink);
+    padding:16px 18px;
+    border-radius:var(--radius);
+    margin-top:20px;
+  }
+  .spinner{
+    display:inline-block;
+    width:16px; height:16px;
+    border:2px solid var(--line);
+    border-top-color:var(--accent);
+    border-radius:50%;
+    animation:spin .7s linear infinite;
+    vertical-align:-3px;
+    margin-right:8px;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001ms !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress-rail"><div class="progress-fill" id="progressFill"></div></div>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">QCM — Internat de Pharmacie</div>
+    <div class="meta" id="headerMeta"></div>
+  </header>
+
+  <!-- ===== ÉCRAN 1 : ACCUEIL ===== -->
+  <section class="screen active" id="screen-home">
+    <h1>Réviser une matière</h1>
+    <p class="lede">Choisis la matière, puis éventuellement un item précis et le nombre de questions à faire.</p>
+
+    <label class="field">
+      <span class="field-label">Matière</span>
+      <select id="selectMatiere"></select>
+    </label>
+
+    <div id="homeAfterLoad" style="display:none;">
+      <label class="field">
+        <span class="field-label">Item</span>
+        <select id="selectItem"></select>
+      </label>
+
+      <label class="field">
+        <span class="field-label">Nombre de questions</span>
+        <input type="number" id="inputCount" min="1" value="10">
+        <div class="row" style="margin-top:10px;">
+          <label class="inline"><input type="checkbox" id="checkAll"> Toutes les questions disponibles</label>
+        </div>
+        <div class="hint" id="poolHint"></div>
+      </label>
+
+      <div class="actions">
+        <button class="primary" id="btnStart">Commencer</button>
+      </div>
+    </div>
+
+    <div id="homeLoading" style="display:none; margin-top:22px; color:var(--muted);">
+      <span class="spinner"></span>Chargement des questions…
+    </div>
+    <div id="homeError"></div>
+  </section>
+
+  <!-- ===== ÉCRAN 2 : QUESTION ===== -->
+  <section class="screen" id="screen-quiz">
+    <div class="qmeta">
+      <span id="qCounter"></span>
+      <span class="type" id="qType"></span>
+      <span id="qItem"></span>
+    </div>
+    <h2 class="qtitle" id="qTitle"></h2>
+    <div id="qChoices"></div>
+    <div class="actions">
+      <button class="primary" id="btnValidate" disabled>Valider</button>
+    </div>
+  </section>
+
+  <!-- ===== ÉCRAN 3 : CORRECTION ===== -->
+  <section class="screen" id="screen-correction">
+    <div class="qmeta">
+      <span id="cCounter"></span>
+      <span class="type" id="cType"></span>
+      <span id="cItem"></span>
+    </div>
+    <h2 class="qtitle" id="cTitle"></h2>
+    <div id="cResults"></div>
+    <div class="verdict" id="cVerdict"></div>
+    <div class="actions">
+      <button class="primary" id="btnNext"></button>
+    </div>
+  </section>
+
+  <!-- ===== ÉCRAN 4 : SCORE ===== -->
+  <section class="screen" id="screen-score">
+    <h1>Résultat</h1>
+    <div class="scoreboard">
+      <div class="big" id="scoreBig"></div>
+      <div class="sub" id="scoreSub"></div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="btnRestart">Recommencer</button>
+    </div>
+  </section>
+</div>
+
+<script>
+/* =========================================================================
+   CONFIGURATION
+   — L'identifiant du classeur Google Sheets (dans l'URL, entre /d/ et /edit)
+   — La liste des matières : une ligne par onglet du classeur.
+     "label"  = ce qui s'affiche dans le menu déroulant
+     "sheet"  = le nom EXACT de l'onglet (sensible à la casse)
+   Pour ajouter une matière : ajoute une ligne dans MATIERES ci-dessous,
+   crée l'onglet correspondant dans le Sheet avec les mêmes colonnes que
+   les autres, puis republie ce fichier.
+   ========================================================================= */
+const SPREADSHEET_ID = "1-XAGzg7-kPpNm4E5hRgsz8HryewIgaXgWD48kibkFIc";
+const MATIERES = [
+  { label: "Neurologie", sheet: "Neurologie" },
+  // { label: "Cardiologie", sheet: "Cardiologie" },
+];
+
+/* =========================================================================
+   LECTURE DU GOOGLE SHEET (API Google Visualization, sans clé, via JSONP)
+   ========================================================================= */
+let jsonpCounter = 0;
+function fetchSheetJSONP(sheetName){
+  return new Promise((resolve, reject) => {
+    const cbName = "__gvizCb" + (jsonpCounter++);
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error("timeout"));
+    }, 12000);
+
+    function cleanup(){
+      clearTimeout(timeout);
+      delete window[cbName];
+      if (script.parentNode) script.parentNode.removeChild(script);
+    }
+
+    window[cbName] = (json) => {
+      cleanup();
+      resolve(json);
+    };
+
+    const url = "https://docs.google.com/spreadsheets/d/" + SPREADSHEET_ID +
+      "/gviz/tq?tqx=out:json;responseHandler:" + cbName +
+      "&sheet=" + encodeURIComponent(sheetName);
+
+    const script = document.createElement("script");
+    script.src = url;
+    script.onerror = () => { cleanup(); reject(new Error("network")); };
+    document.body.appendChild(script);
+  });
+}
+
+/* =========================================================================
+   TRANSFORMATION DES LIGNES DU SHEET EN QUESTIONS
+   ========================================================================= */
+const LETTERS = ["A","B","C","D","E"];
+
+function cellDisplay(cell){
+  if (!cell) return null;
+  if (cell.f !== undefined && cell.f !== null && cell.f !== "") return cell.f;
+  return (cell.v === undefined || cell.v === null) ? null : cell.v;
+}
+
+function parseExplication(rawText, letter){
+  if (!rawText) return null;
+  let text = String(rawText).trim();
+  let title = null;
+  const titleMatch = text.match(/^\[([\s\S]*?)\]\s*/);
+  if (titleMatch){
+    title = titleMatch[1].trim();
+    text = text.slice(titleMatch[0].length);
+  }
+  const m = text.match(/«([\s\S]*?)»[\s\S]*?:\s*(?:VRAI|FAUX)\.?\s*([\s\S]*)/i);
+  let statement, justification;
+  if (m){
+    statement = m[1].trim();
+    justification = m[2].trim();
+  } else {
+    statement = "Proposition " + letter;
+    justification = text;
+  }
+  return { title, statement, justification };
+}
+
+function parseSheetToQuestions(table){
+  const colIndex = {};
+  table.cols.forEach((col, i) => { colIndex[(col.label || "").trim()] = i; });
+
+  const need = ["QCM / QCS", "Item Concerné"];
+  for (const letter of LETTERS){
+    need.push("Réponse " + letter, "Explication " + letter);
+  }
+  const missing = need.filter(h => !(h in colIndex));
+  if (missing.length){
+    throw new Error("Colonnes manquantes dans l'onglet : " + missing.join(", "));
+  }
+
+  const questions = [];
+  (table.rows || []).forEach((row, rowIdx) => {
+    const cells = row.c || [];
+    const type = cellDisplay(cells[colIndex["QCM / QCS"]]);
+    if (!type) return;
+    const typeNorm = String(type).trim().toUpperCase();
+    if (typeNorm !== "QCM" && typeNorm !== "QCS") return;
+
+    const itemDisplay = cellDisplay(cells[colIndex["Item Concerné"]]);
+    const item = itemDisplay === null ? "—" : String(itemDisplay).trim();
+
+    const propositions = [];
+    let title = null;
+    LETTERS.forEach(letter => {
+      const expl = cellDisplay(cells[colIndex["Explication " + letter]]);
+      if (expl === null || String(expl).trim() === "") return;
+      const respCell = cells[colIndex["Réponse " + letter]];
+      const isTrue = respCell ? (respCell.v === true) : false;
+      const parsed = parseExplication(expl, letter);
+      if (parsed.title && !title) title = parsed.title;
+      propositions.push({
+        letter,
+        statement: parsed.statement,
+        justification: parsed.justification,
+        isTrue
+      });
+    });
+
+    if (propositions.length === 0) return;
+
+    questions.push({
+      id: rowIdx,
+      type: typeNorm,
+      item,
+      title: title || ("Question " + (questions.length + 1)),
+      propositions
+    });
+  });
+
+  return questions;
+}
+
+/* =========================================================================
+   ÉTAT DE L'APPLICATION
+   ========================================================================= */
+const state = {
+  allQuestions: [],     // questions de la matière actuellement chargée
+  pool: [],             // questions filtrées par item, avant tirage
+  quizQuestions: [],     // questions sélectionnées pour la session en cours
+  quizIndex: 0,
+  answers: [],           // { selected: Set<letter>, correct: bool, perItem: {letter: bool} }
+  currentSelection: new Set()
+};
+
+/* =========================================================================
+   UTILITAIRES UI
+   ========================================================================= */
+function show(screenId){
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(screenId).classList.add("active");
+  window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+}
+
+function setProgress(fraction){
+  document.getElementById("progressFill").style.width = Math.round(fraction * 100) + "%";
+}
+
+function naturalItemCompare(a, b){
+  const pa = String(a).split(/[.\s]/).map(Number);
+  const pb = String(b).split(/[.\s]/).map(Number);
+  const an = !pa.some(isNaN), bn = !pb.some(isNaN);
+  if (an && bn){
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++){
+      const x = pa[i] ?? 0, y = pb[i] ?? 0;
+      if (x !== y) return x - y;
+    }
+    return 0;
+  }
+  return String(a).localeCompare(String(b), "fr");
+}
+
+/* =========================================================================
+   ÉCRAN 1 — ACCUEIL
+   ========================================================================= */
+const selectMatiere = document.getElementById("selectMatiere");
+const selectItem = document.getElementById("selectItem");
+const inputCount = document.getElementById("inputCount");
+const checkAll = document.getElementById("checkAll");
+const poolHint = document.getElementById("poolHint");
+const homeAfterLoad = document.getElementById("homeAfterLoad");
+const homeLoading = document.getElementById("homeLoading");
+const homeError = document.getElementById("homeError");
+
+MATIERES.forEach((m, i) => {
+  const opt = document.createElement("option");
+  opt.value = i;
+  opt.textContent = m.label;
+  selectMatiere.appendChild(opt);
+});
+
+async function loadMatiere(index){
+  homeAfterLoad.style.display = "none";
+  homeError.innerHTML = "";
+  homeLoading.style.display = "block";
+  try{
+    const m = MATIERES[index];
+    const json = await fetchSheetJSONP(m.sheet);
+    const questions = parseSheetToQuestions(json.table);
+    if (questions.length === 0){
+      throw new Error("Aucune question trouvée dans l'onglet « " + m.sheet + " ».");
+    }
+    state.allQuestions = questions;
+    populateItemSelect();
+    updatePoolHint();
+    homeAfterLoad.style.display = "block";
+  } catch(err){
+    homeError.innerHTML = '<div class="errorbox">Impossible de charger cette matière. ' +
+      'Vérifie que le Google Sheet est bien partagé en « Toute personne disposant du lien — Lecteur », ' +
+      'et que le nom de l\'onglet dans la configuration correspond exactement à celui du Sheet.<br>' +
+      '<span style="opacity:.75">Détail : ' + (err && err.message ? err.message : err) + '</span></div>';
+  } finally {
+    homeLoading.style.display = "none";
+  }
+}
+
+function populateItemSelect(){
+  const items = Array.from(new Set(state.allQuestions.map(q => q.item))).sort(naturalItemCompare);
+  selectItem.innerHTML = "";
+  const optAll = document.createElement("option");
+  optAll.value = "__ALL__";
+  optAll.textContent = "Tous les items (" + state.allQuestions.length + " questions)";
+  selectItem.appendChild(optAll);
+  items.forEach(it => {
+    const count = state.allQuestions.filter(q => q.item === it).length;
+    const opt = document.createElement("option");
+    opt.value = it;
+    opt.textContent = "Item " + it + " (" + count + (count > 1 ? " questions" : " question") + ")";
+    selectItem.appendChild(opt);
+  });
+}
+
+function currentPool(){
+  const itemVal = selectItem.value;
+  if (itemVal === "__ALL__") return state.allQuestions;
+  return state.allQuestions.filter(q => q.item === itemVal);
+}
+
+function updatePoolHint(){
+  const pool = currentPool();
+  poolHint.textContent = pool.length + (pool.length > 1 ? " questions disponibles." : " question disponible.");
+  if (!checkAll.checked){
+    inputCount.max = pool.length;
+    if (Number(inputCount.value) > pool.length) inputCount.value = pool.length;
+  }
+}
+
+selectMatiere.addEventListener("change", () => loadMatiere(selectMatiere.value));
+selectItem.addEventListener("change", updatePoolHint);
+checkAll.addEventListener("change", () => {
+  inputCount.disabled = checkAll.checked;
+  updatePoolHint();
+});
+
+document.getElementById("btnStart").addEventListener("click", () => {
+  const pool = currentPool();
+  let n = checkAll.checked ? pool.length : Math.max(1, Math.min(pool.length, Number(inputCount.value) || 1));
+  const shuffled = pool.slice().sort(() => Math.random() - 0.5);
+  state.quizQuestions = shuffled.slice(0, n);
+  state.quizIndex = 0;
+  state.answers = [];
+  startQuiz();
+});
+
+/* =========================================================================
+   ÉCRAN 2 — QUESTION
+   ========================================================================= */
+const qCounter = document.getElementById("qCounter");
+const qType = document.getElementById("qType");
+const qItem = document.getElementById("qItem");
+const qTitle = document.getElementById("qTitle");
+const qChoices = document.getElementById("qChoices");
+const btnValidate = document.getElementById("btnValidate");
+
+function startQuiz(){
+  renderQuestion();
+  show("screen-quiz");
+}
+
+function renderQuestion(){
+  const q = state.quizQuestions[state.quizIndex];
+  state.currentSelection = new Set();
+  setProgress(state.quizIndex / state.quizQuestions.length);
+
+  qCounter.textContent = "Question " + (state.quizIndex + 1) + " / " + state.quizQuestions.length;
+  qType.textContent = q.type === "QCM" ? "plusieurs réponses possibles" : "une seule réponse";
+  qItem.textContent = "Item " + q.item;
+  qTitle.textContent = q.title;
+
+  qChoices.innerHTML = "";
+  const inputType = q.type === "QCM" ? "checkbox" : "radio";
+  q.propositions.forEach(p => {
+    const row = document.createElement("label");
+    row.className = "choice";
+    row.innerHTML =
+      '<input type="' + inputType + '" name="choice" value="' + p.letter + '">' +
+      '<span class="letter">' + p.letter + '</span>' +
+      '<span class="choice-text">' + escapeHtml(p.statement) + '</span>';
+    const input = row.querySelector("input");
+    input.addEventListener("change", () => {
+      if (inputType === "radio"){
+        state.currentSelection = new Set([p.letter]);
+      } else {
+        if (input.checked) state.currentSelection.add(p.letter);
+        else state.currentSelection.delete(p.letter);
+      }
+      btnValidate.disabled = state.currentSelection.size === 0;
+    });
+    qChoices.appendChild(row);
+  });
+  btnValidate.disabled = true;
+}
+
+function escapeHtml(str){
+  const d = document.createElement("div");
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+btnValidate.addEventListener("click", () => {
+  const q = state.quizQuestions[state.quizIndex];
+  const selected = state.currentSelection;
+  const perItem = {};
+  let allCorrect = true;
+  q.propositions.forEach(p => {
+    const picked = selected.has(p.letter);
+    const ok = picked === p.isTrue;
+    perItem[p.letter] = ok;
+    if (!ok) allCorrect = false;
+  });
+  state.answers.push({ selected: new Set(selected), correct: allCorrect, perItem });
+  renderCorrection();
+  show("screen-correction");
+});
+
+/* =========================================================================
+   ÉCRAN 3 — CORRECTION
+   ========================================================================= */
+const cCounter = document.getElementById("cCounter");
+const cType = document.getElementById("cType");
+const cItem = document.getElementById("cItem");
+const cTitle = document.getElementById("cTitle");
+const cResults = document.getElementById("cResults");
+const cVerdict = document.getElementById("cVerdict");
+const btnNext = document.getElementById("btnNext");
+
+function renderCorrection(){
+  const q = state.quizQuestions[state.quizIndex];
+  const answer = state.answers[state.quizIndex];
+
+  cCounter.textContent = "Question " + (state.quizIndex + 1) + " / " + state.quizQuestions.length;
+  cType.textContent = q.type === "QCM" ? "plusieurs réponses possibles" : "une seule réponse";
+  cItem.textContent = "Item " + q.item;
+  cTitle.textContent = q.title;
+
+  cResults.innerHTML = "";
+  q.propositions.forEach(p => {
+    const picked = answer.selected.has(p.letter);
+    const ok = picked === p.isTrue;
+    const row = document.createElement("div");
+    row.className = "result-row";
+    row.innerHTML =
+      '<div class="result-head">' +
+        '<span class="letter">' + p.letter + '</span>' +
+        '<span class="result-statement">' + escapeHtml(p.statement) + '</span>' +
+        '<span class="mark ' + (ok ? "ok" : "ko") + '">' + (ok ? "✓" : "✗") + '</span>' +
+      '</div>' +
+      '<div class="youranswer">Réponse attendue : ' + (p.isTrue ? "Vrai" : "Faux") +
+        ' · Ta réponse : ' + (picked ? "Vrai" : "Faux") + '</div>' +
+      '<div class="justif ' + (ok ? "ok" : "ko") + '">' + escapeHtml(p.justification) + '</div>';
+    cResults.appendChild(row);
+  });
+
+  cVerdict.textContent = answer.correct ? "Question entièrement correcte" : "Question incorrecte";
+  cVerdict.className = "verdict " + (answer.correct ? "ok" : "ko");
+
+  const isLast = state.quizIndex === state.quizQuestions.length - 1;
+  btnNext.textContent = isLast ? "Voir mon score" : "Question suivante";
+}
+
+btnNext.addEventListener("click", () => {
+  if (state.quizIndex === state.quizQuestions.length - 1){
+    renderScore();
+    show("screen-score");
+  } else {
+    state.quizIndex++;
+    renderQuestion();
+    show("screen-quiz");
+  }
+});
+
+/* =========================================================================
+   ÉCRAN 4 — SCORE
+   ========================================================================= */
+const scoreBig = document.getElementById("scoreBig");
+const scoreSub = document.getElementById("scoreSub");
+
+function renderScore(){
+  setProgress(1);
+  const total = state.quizQuestions.length;
+  const correctQ = state.answers.filter(a => a.correct).length;
+
+  let totalProps = 0, correctProps = 0;
+  state.quizQuestions.forEach((q, i) => {
+    const answer = state.answers[i];
+    q.propositions.forEach(p => {
+      totalProps++;
+      if (answer.perItem[p.letter]) correctProps++;
+    });
+  });
+
+  scoreBig.textContent = correctQ + " / " + total;
+  scoreSub.textContent =
+    "Questions entièrement correctes. Soit " + correctProps + " / " + totalProps +
+    " propositions justes au total (" + Math.round((correctProps / totalProps) * 100) + " %).";
+}
+
+document.getElementById("btnRestart").addEventListener("click", () => {
+  setProgress(0);
+  show("screen-home");
+});
+
+/* =========================================================================
+   DÉMARRAGE
+   ========================================================================= */
+if (MATIERES.length > 0){
+  loadMatiere(0);
+} else {
+  homeError.innerHTML = '<div class="errorbox">Aucune matière configurée. Ajoute une entrée dans MATIERES en haut du fichier.</div>';
+}
+</script>
+</body>
+</html>
